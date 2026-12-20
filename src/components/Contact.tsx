@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, Check, Loader2 } from 'lucide-react';
 import Section from '@/components/Section';
 import { profile } from '@/data/portfolio';
-import { sendContactMessage } from '@/lib/supabase';
+import emailjs from '@emailjs/browser';
 import { useInView } from '@/hooks/useInView';
 
 type Status = 'idle' | 'sending' | 'success' | 'error';
@@ -41,28 +41,39 @@ export default function Contact() {
   };
 
   async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const fieldErrors = validate(values);
-    if (Object.keys(fieldErrors).length > 0) {
-      setErrors(fieldErrors);
-      return;
-    }
+  e.preventDefault();
 
-    setStatus('sending');
-    try {
-      await sendContactMessage({
-        name: values.name.trim(),
-        email: values.email.trim(),
+  const fieldErrors = validate(values);
+
+  if (Object.keys(fieldErrors).length > 0) {
+    setErrors(fieldErrors);
+    return;
+  }
+
+  setStatus('sending');
+
+  try {
+    await emailjs.send(
+      import.meta.env.VITE_EMAILJS_SERVICE_ID,
+      import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+      {
+        from_name: values.name.trim(),
+        from_email: values.email.trim(),
         subject: values.subject.trim(),
         message: values.message.trim(),
-      });
-      setStatus('success');
-      setValues({ name: '', email: '', subject: '', message: '' });
-    } catch (cause) {
-      console.error('contact form submission failed', cause);
-      setStatus('error');
-    }
+      },
+      {
+        publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+      }
+    );
+
+    setStatus('success');
+    setValues({ name: '', email: '', subject: '', message: '' });
+  } catch (cause) {
+    console.error('Contact form submission failed:', cause);
+    setStatus('error');
   }
+}
 
   return (
     <Section
